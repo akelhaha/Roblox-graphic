@@ -1,0 +1,146 @@
+-- Ultra Realism Graphics for Roblox (Cinematic Style)
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local lp = Players.LocalPlayer
+
+-- GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "UltraRealism"
+gui.ResetOnSpawn = false
+gui.Parent = lp:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0,240,0,180)
+frame.Position = UDim2.new(0,20,0,150)
+frame.BackgroundColor3 = Color3.fromRGB(20,20,20)
+frame.BackgroundTransparency = 0.2
+frame.Visible = false
+frame.Parent = gui
+
+local uiList = Instance.new("UIListLayout", frame)
+uiList.FillDirection = Enum.FillDirection.Vertical
+uiList.Padding = UDim.new(0,6)
+
+-- Toggle realism
+local toggleBtn = Instance.new("TextButton")
+toggleBtn.Size = UDim2.new(1,-10,0,40)
+toggleBtn.Text = "🌌 Realism OFF"
+toggleBtn.Font = Enum.Font.GothamBold
+toggleBtn.TextScaled = true
+toggleBtn.BackgroundColor3 = Color3.fromRGB(60,60,60)
+toggleBtn.TextColor3 = Color3.fromRGB(255,255,255)
+toggleBtn.Parent = frame
+
+-- Eye button
+local eyeBtn = Instance.new("TextButton")
+eyeBtn.Size = UDim2.new(0,40,0,40)
+eyeBtn.Position = UDim2.new(0,10,0,90)
+eyeBtn.BackgroundColor3 = Color3.fromRGB(0,0,0)
+eyeBtn.BackgroundTransparency = 0.5
+eyeBtn.Text = "👁️"
+eyeBtn.TextScaled = true
+eyeBtn.Font = Enum.Font.GothamBold
+eyeBtn.TextColor3 = Color3.fromRGB(255,255,255)
+eyeBtn.Parent = gui
+eyeBtn.Active = true
+eyeBtn.Draggable = true
+
+-- Save asli
+local saved = {
+    Brightness = Lighting.Brightness,
+    GlobalShadows = Lighting.GlobalShadows,
+    Technology = Lighting.Technology
+}
+local running = false
+
+-- Clear efek lama
+local function clearEffects()
+    for _,v in ipairs({"UR_CC","UR_Bloom1","UR_Bloom2","UR_Atmos","UR_DOF","UR_Grain"}) do
+        local inst = Lighting:FindFirstChild(v)
+        if inst then inst:Destroy() end
+    end
+end
+
+-- Apply realism
+local function applyRealism()
+    clearEffects()
+    Lighting.Technology = Enum.Technology.Future
+    Lighting.Brightness = 2.4
+    Lighting.GlobalShadows = true
+    Lighting.OutdoorAmbient = Color3.fromRGB(80,90,100)
+
+    -- Atmosphere / Fog
+    local atm = Instance.new("Atmosphere")
+    atm.Name = "UR_Atmos"
+    atm.Density = 0.35
+    atm.Offset = 0.25
+    atm.Color = Color3.fromRGB(220,230,245)
+    atm.Decay = Color3.fromRGB(100,110,130)
+    atm.Glare = 0.3
+    atm.Haze = 3
+    atm.Parent = Lighting
+
+    -- Dual Bloom (buat efek kamera)
+    local bloom1 = Instance.new("BloomEffect")
+    bloom1.Name = "UR_Bloom1"
+    bloom1.Intensity = 0.5
+    bloom1.Size = 20
+    bloom1.Threshold = 0.85
+    bloom1.Parent = Lighting
+
+    local bloom2 = Instance.new("BloomEffect")
+    bloom2.Name = "UR_Bloom2"
+    bloom2.Intensity = 0.25
+    bloom2.Size = 40
+    bloom2.Threshold = 0.9
+    bloom2.Parent = Lighting
+
+    -- Color Correction (LUT style teal-orange)
+    local cc = Instance.new("ColorCorrectionEffect")
+    cc.Name = "UR_CC"
+    cc.Saturation = -0.05
+    cc.Contrast = 0.35
+    cc.Brightness = -0.02
+    cc.TintColor = Color3.fromRGB(245,235,220) -- warm + teal shift
+    cc.Parent = Lighting
+
+    -- Dynamic DOF
+    local dof = Instance.new("DepthOfFieldEffect")
+    dof.Name = "UR_DOF"
+    dof.FarIntensity = 0.35
+    dof.FocusDistance = 25
+    dof.InFocusRadius = 18
+    dof.NearIntensity = 0.25
+    dof.Parent = Lighting
+
+    -- Film Grain simulasi (pakai ColorCorrection tweak)
+    local grain = Instance.new("ColorCorrectionEffect")
+    grain.Name = "UR_Grain"
+    grain.Contrast = 0.05
+    grain.Saturation = -0.02
+    grain.Brightness = -0.01
+    grain.TintColor = Color3.fromRGB(250,250,250)
+    grain.Parent = Lighting
+end
+
+-- Toggle
+local function toggleRealism()
+    running = not running
+    if running then
+        applyRealism()
+        toggleBtn.Text = "🌌 Realism ON"
+        toggleBtn.BackgroundColor3 = Color3.fromRGB(20,120,40)
+    else
+        clearEffects()
+        Lighting.Brightness = saved.Brightness
+        Lighting.GlobalShadows = saved.GlobalShadows
+        Lighting.Technology = saved.Technology
+        toggleBtn.Text = "🌌 Realism OFF"
+        toggleBtn.BackgroundColor3 = Color3.fromRGB(60,60,60)
+    end
+end
+
+toggleBtn.MouseButton1Click:Connect(toggleRealism)
+eyeBtn.MouseButton1Click:Connect(function()
+    frame.Visible = not frame.Visible
+end)
